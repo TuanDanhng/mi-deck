@@ -2,6 +2,12 @@
 
 An open-source desk display and server dashboard for Android phones running Termux. Designed for a repurposed Mi 9T Pro, with no root required for the dashboard itself. The source is public; each running dashboard stays private by default.
 
+## Printable Mi 9T Pro dock
+
+[![Dock CAD render, portrait and landscape](hardware/mi9t-pro/renders/mini_feet.png)](hardware/mi9t-pro/README.md)
+
+[Print guide and CAD sources](hardware/mi9t-pro/README.md) · [STL bundle](hardware/mi9t-pro/Mi9T-Pro-Guard-MiniFeet-NearEdge-STL.zip) · [3MF plate](hardware/mi9t-pro/Mi9T-Pro-Guard-NearEdge.3mf)
+
 ## Features
 
 | Mode | What it shows |
