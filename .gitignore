@@ -6,3 +6,4 @@ config.local.json
 *.pid
 media/
 data/
+recordings/

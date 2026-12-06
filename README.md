@@ -1,6 +1,6 @@
 # Mi 9T Deck
 
-A private desk display and server dashboard for an Android phone running Termux. Designed for a repurposed Mi 9T Pro, with no root required for the dashboard itself.
+An open-source desk display and server dashboard for Android phones running Termux. Designed for a repurposed Mi 9T Pro, with no root required for the dashboard itself. The source is public; each running dashboard stays private by default.
 
 ## Features
 
