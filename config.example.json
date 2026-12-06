@@ -1,0 +1,4 @@
+{
+  "services": {"SSH": 8022, "Example service": 8080},
+  "shortcuts": [{"name": "Example website", "url": "https://example.org/"}]
+}

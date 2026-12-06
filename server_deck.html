@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi 9T Deck</title>
+<style>
+:root{color-scheme:dark;--bg:#101311;--panel:#1a201d;--line:#35413a;--ink:#edf4ee;--dim:#a8b8ae;--lime:#ccfc82}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}main{max-width:960px;margin:auto;padding:16px}header,nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}header{justify-content:space-between;margin-bottom:12px}h1{font-size:1.2rem;margin:0}h1 span{color:var(--lime)}button,a{color:inherit;font:inherit}button,.key{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px;min-height:44px}button{cursor:pointer}button[aria-pressed=true]{background:var(--lime);color:#132012;border-color:var(--lime)}:focus-visible{outline:2px solid var(--lime);outline-offset:3px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}.card{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:14px}.card strong{display:block;font-size:clamp(1.05rem,3vw,1.65rem);margin-top:3px}small,.sub{color:var(--dim)}h2{font-size:1rem;margin:16px 0 8px}ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:8px;list-style:none;padding:0;margin:0}li{border:1px solid var(--line);border-radius:10px;padding:9px;display:flex;justify-content:space-between;gap:6px}li span:last-child{color:var(--dim);font-size:.85rem}.key{display:grid;align-content:center;min-height:105px;text-decoration:none;font-weight:700}.key span{color:var(--lime);font-size:.8rem;margin-bottom:5px}.clock{text-align:center;padding:18vh 0 10vh;color:#a8b8ae}.clock time{display:block;font-variant-numeric:tabular-nums;font-size:clamp(3rem,13vw,7rem);line-height:1}.clock small{display:block;margin-top:10px}#connection{margin:10px 0;font-size:.85rem}[hidden]{display:none!important}@media(max-height:460px){main{padding:10px 16px}.card{padding:8px}.key{min-height:70px}.clock{padding:9vh 0}h2{margin-top:8px}}
+#ambient{transform:translate(var(--dx,0px),var(--dy,0px));margin-bottom:24px}.clock{color:#a8b8ae}body.ambient{background:#000}
+</style>
+<main>
+<header><h1>MI 9T <span>DECK</span></h1><nav aria-label="Chế độ"><button data-view="server" aria-pressed="true">Server</button><button data-view="deck" aria-pressed="false">Deck</button><button data-view="clock" aria-pressed="false">Màn chờ</button><button id="full" type="button">Toàn màn hình</button></nav></header>
+<p class="sub" id="connection" role="status">Đang đọc máy…</p>
+<section id="server" aria-label="Trạng thái server">
+<div class="grid">
+<div class="card"><small>Bộ nhớ trong</small><strong id="disk">—</strong><small id="capacity"></small></div>
+<div class="card"><small>RAM khả dụng</small><strong id="ram">—</strong></div>
+<div class="card"><small>Pin · nhiệt độ</small><strong id="battery">—</strong><small id="charge"></small></div>
+<div class="card"><small>Uptime</small><strong id="uptime">—</strong></div>
+</div>
+<h2>Dịch vụ trên máy</h2><ul id="services"></ul>
+<p class="sub"><small>Kiểm tra cổng nội bộ, không đo kết nối qua Cloudflare.</small></p>
+</section>
+<section id="deck" hidden aria-label="Bảng phím tắt">
+<div class="grid" id="shortcuts"></div>
+<p class="sub"><small>Nút mở trên thiết bị đang xem Deck. Chưa điều khiển laptop, camera hoặc dịch vụ.</small></p>
+</section>
+<section id="clock" hidden aria-label="Đồng hồ" class="clock"><div id="ambient"><time id="time">—</time><small id="date"></small><small id="ambient-health"></small></div><button id="awake" aria-pressed="false">Giữ màn hình sáng</button><small id="wake-status" role="status"></small></section>
+</main>
+<script>
+const el=id=>document.getElementById(id), buttons=[...document.querySelectorAll('[data-view]')];
+let wanted=false, lock=null, acquiring=false;
+async function syncWake(){
+  if(!wanted || document.hidden || el('clock').hidden){if(lock){const previous=lock;lock=null;await previous.release();}return;}
+  if(lock || acquiring)return;
+  acquiring=true;
+  try{
+    const next=await navigator.wakeLock.request('screen');
+    if(!wanted || document.hidden || el('clock').hidden){await next.release();return;}
+    lock=next;
+    el('wake-status').textContent='Đang giữ sáng khi trang hiển thị';
+    next.addEventListener('release',()=>{if(lock===next){lock=null;el('wake-status').textContent='Trình duyệt đã nhả khóa màn hình';}});
+  }catch{el('wake-status').textContent='Không giữ sáng được; kiểm tra trình duyệt hoặc tiết kiệm pin';}
+  finally{acquiring=false;}
+}
+el('awake').onclick=()=>{
+  wanted=!wanted;
+  el('awake').setAttribute('aria-pressed',wanted);
+  el('awake').textContent=wanted?'Cho phép màn hình tự tắt':'Giữ màn hình sáng';
+  el('wake-status').textContent=wanted?'Đang yêu cầu…':'Màn hình tự tắt theo cài đặt Android';
+  void syncWake();
+};
+document.addEventListener('visibilitychange',syncWake);
+function view(name){
+  for(const b of buttons){const active=b.dataset.view===name;b.setAttribute('aria-pressed',active);el(b.dataset.view).hidden=!active;}
+  document.body.classList.toggle('ambient',name==='clock');
+  el('connection').hidden=name==='clock';
+  if(name!=='clock' && wanted)el('awake').click();
+}
+for(const b of buttons)b.onclick=()=>view(b.dataset.view);
+if(document.fullscreenEnabled)el('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{el('full').textContent='Không thể bật toàn màn hình';}};
+else el('full').hidden=true;
+const fmt=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1});
+const gib=n=>n==null?'—':`${fmt.format(n)} GiB`;
+function clock(){const now=new Date();el('time').textContent=now.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});el('date').textContent=now.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'long'});}clock();setInterval(clock,10000);
+const offsets=[[0,0],[8,4],[-6,7],[4,-7],[-8,-3]];
+let offset=0;
+setInterval(()=>{const [x,y]=offsets[++offset%offsets.length];el('ambient').style.setProperty('--dx',`${x}px`);el('ambient').style.setProperty('--dy',`${y}px`);},60000);
+let shortcuts;
+async function refresh(){
+  try{
+    const r=await fetch('/status',{cache:'no-store',signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error();const d=await r.json();
+    el('disk').textContent=gib(d.free_gib)+' trống';el('capacity').textContent='Tổng '+gib(d.total_gib);
+    el('ram').textContent=d.ram_free_gib==null?'Không đọc được':`${gib(d.ram_free_gib)} / ${gib(d.ram_total_gib)}`;
+    el('battery').textContent=[d.percentage==null?'—':d.percentage+'%',d.temperature==null?'—':fmt.format(d.temperature)+' °C'].join(' · ');
+    el('charge').textContent=({CHARGING:'Đang sạc',DISCHARGING:'Đang dùng pin',NOT_CHARGING:'Không sạc',FULL:'Đầy'})[d.status]||'Không rõ';
+    const t=Math.floor(d.uptime_s/60);el('uptime').textContent=d.uptime_s==null?'Không đọc được':`${Math.floor(t/1440)}n ${Math.floor(t/60)%24}g ${t%60}p`;
+    el('services').replaceChildren(...d.services.map(s=>{const li=document.createElement('li'),name=document.createElement('span'),status=document.createElement('span');name.textContent=s.name;status.textContent=s.up?'Có phản hồi':'Không kết nối';li.append(name,status);return li;}));
+    el('ambient-health').textContent=`${d.percentage==null?'Pin —':d.percentage+'%'} · ${d.services.filter(s=>s.up).length}/${d.services.length} cổng đang mở`;
+    const signature=JSON.stringify(d.shortcuts);
+    if(shortcuts!==signature){
+      el('shortcuts').replaceChildren(...d.shortcuts.map(({name,url})=>{const a=document.createElement('a');a.className='key';a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=name;return a;}));
+      if(!d.shortcuts.length)el('shortcuts').textContent='Chưa có phím tắt. Thêm trong config.local.json.';
+      shortcuts=signature;
+    }
+    el('connection').textContent='Kết nối · '+new Date().toLocaleTimeString('vi-VN');
+  }catch{el('ambient-health').textContent='Mất kết nối';el('connection').textContent='Mất kết nối · Số liệu có thể đã cũ';}
+  finally{setTimeout(refresh,15000);}
+}refresh();
+</script>
+</html>
